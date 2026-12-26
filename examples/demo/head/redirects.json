@@ -1,0 +1,4 @@
+{
+  "api/": "reference/",
+  "app/": "https://docs.other.example/app/"
+}

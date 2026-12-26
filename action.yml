@@ -1,0 +1,24 @@
+name: BacklinkGuard
+description: Compare external documentation references against two static site builds.
+inputs:
+  base:
+    description: Directory of the baseline site build
+    required: true
+  head:
+    description: Directory of the candidate site build
+    required: true
+  config:
+    description: Path to the BacklinkGuard config file
+    required: true
+  fail-on:
+    description: Set to new to fail when a previously valid reference breaks
+    required: false
+    default: ""
+outputs:
+  new-failures:
+    description: Number of references that changed from valid to broken
+  report-path:
+    description: Path to report.json
+runs:
+  using: node20
+  main: dist/action.js

@@ -1,0 +1,5 @@
+{
+  "install/": "start/install/",
+  "api/": "reference/",
+  "app/": "https://docs.other.example/app/"
+}

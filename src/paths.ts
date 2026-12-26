@@ -1,0 +1,51 @@
+import fs from "node:fs";
+import path from "node:path";
+import { GuardError } from "./types.js";
+
+export function resolveFrom(baseDir: string, maybeRelative: string): string {
+  return path.resolve(baseDir, maybeRelative);
+}
+
+export function assertInside(root: string, candidate: string, label: string): string {
+  const rootReal = fs.realpathSync(root);
+  let candidateReal: string;
+  try {
+    candidateReal = fs.realpathSync(candidate);
+  } catch {
+    const resolved = path.resolve(candidate);
+    const rootResolved = path.resolve(root);
+    if (resolved !== rootResolved && !resolved.startsWith(rootResolved + path.sep)) {
+      throw new GuardError(`${label} escapes its root`);
+    }
+    return resolved;
+  }
+  if (candidateReal !== rootReal && !candidateReal.startsWith(rootReal + path.sep)) {
+    throw new GuardError(`${label} escapes its root`);
+  }
+  return candidateReal;
+}
+
+export function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    throw new GuardError(`Illegal encoding in ${value}`);
+  }
+}
+
+export function normalizeSitePath(sitePathname: string, urlPathname: string): string | null {
+  const site = safeDecode(sitePathname);
+  const target = safeDecode(urlPathname);
+  const prefix = site.endsWith("/") ? site : `${site}/`;
+  if (target === site || target === prefix.slice(0, -1)) return "/";
+  if (!target.startsWith(prefix)) return null;
+  const rest = target.slice(prefix.length);
+  if (rest.split("/").includes("..")) return null;
+  return `/${rest}`;
+}
+
+export function isInsideSite(siteUrl: URL, candidate: URL): boolean {
+  if (candidate.protocol !== "http:" && candidate.protocol !== "https:") return false;
+  if (candidate.origin !== siteUrl.origin) return false;
+  return normalizeSitePath(siteUrl.pathname, candidate.pathname) !== null;
+}

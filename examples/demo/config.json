@@ -1,0 +1,8 @@
+{
+  "site": "https://docs.example.org/widget/",
+  "sources": [
+    {"type": "markdown", "id": "community/guide", "root": "./guide"},
+    {"type": "jsonl", "id": "discussions", "file": "./threads.jsonl"}
+  ],
+  "redirects": "redirects.json"
+}

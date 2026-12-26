@@ -1,0 +1,28 @@
+{
+  "name": "backlink-guard",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Compare external documentation references against two static site builds.",
+  "type": "module",
+  "bin": {
+    "backlink-guard": "./dist/cli.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "demo": "node scripts/demo.mjs",
+    "check": "node dist/cli.js check"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "mdast-util-from-markdown": "^2.1.0",
+    "mdast-util-gfm": "^3.1.0",
+    "micromark-extension-gfm": "^3.0.0",
+    "parse5": "^8.1.1",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
