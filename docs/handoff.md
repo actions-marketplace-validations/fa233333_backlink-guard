@@ -1,6 +1,6 @@
 # BacklinkGuard handoff
 
-Status: v0.1 verified locally. Uploading to GitHub as fa233333/backlink-guard. No license chosen.
+Status: uploaded to https://github.com/fa233333/backlink-guard. GitHub CI passed. No license chosen.
 
 ## Done
 
@@ -12,7 +12,7 @@ Status: v0.1 verified locally. Uploading to GitHub as fa233333/backlink-guard. N
 
 ## Not done
 
-- No public release
+- Public repository created
 - No license chosen
 - No live GitHub collection against a real repository
 - No external user or adoption evidence
