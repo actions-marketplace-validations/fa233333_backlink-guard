@@ -32,4 +32,9 @@ runs:
       run: npm ci && npm run build
     - id: check
       shell: bash
+      env:
+        INPUT_BASE: ${{ inputs.base }}
+        INPUT_HEAD: ${{ inputs.head }}
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_FAIL-ON: ${{ inputs.fail-on }}
       run: node "${{ github.action_path }}/dist/action.js"
