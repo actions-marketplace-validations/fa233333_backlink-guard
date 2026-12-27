@@ -1,6 +1,6 @@
 # BacklinkGuard handoff
 
-Status: public at https://github.com/fa233333/backlink-guard. MIT license. First public tag is v0.1.0.
+Status: public at https://github.com/fa233333/backlink-guard. MIT license. Current tag is v0.1.1.
 
 ## Done
 
