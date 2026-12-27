@@ -1,6 +1,6 @@
 # BacklinkGuard handoff
 
-Status: public at https://github.com/fa233333/backlink-guard. No license chosen.
+Status: public at https://github.com/fa233333/backlink-guard. GitHub CI passed on https://github.com/fa233333/backlink-guard/actions/runs/52042467799. No license chosen.
 
 ## Done
 
