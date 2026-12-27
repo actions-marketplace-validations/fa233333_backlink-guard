@@ -11,11 +11,13 @@ Status: public at https://github.com/fa233333/backlink-guard. MIT license. First
 - Demo fixture with the required before-and-after counts
 - Dependabot alerts and weekly update PRs
 - README first screen, demo screenshot, MIT license, and v0.1.0 release
+- Local replay of the public fides documentation move, recorded in `docs/replay-fides.md`
+- Redirect targets that include the site path prefix, and HTML redirect stubs
 
 ## Not done
 
 - No external user or adoption evidence
-- No replay against a real documentation migration
+- The fides replay was not reviewed by that project's maintainers
 
 ## Commands
 

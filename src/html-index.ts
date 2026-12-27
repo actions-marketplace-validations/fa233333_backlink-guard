@@ -11,6 +11,7 @@ export interface PageRecord {
   file: string;
   anchors: Set<string>;
   title: string;
+  redirectTo: string | null;
 }
 
 export interface SiteIndex {
@@ -22,13 +23,35 @@ function isElement(node: Node): node is Element {
   return "tagName" in node;
 }
 
-function collect(node: Node, anchors: Set<string>, title: { value: string }): void {
+function attr(node: Element, name: string): string | undefined {
+  return node.attrs.find((item) => item.name === name)?.value;
+}
+
+function refreshTarget(content: string): string | null {
+  const match = content.match(/url\s*=\s*([^;]+)/i);
+  if (!match?.[1]) return null;
+  return match[1].trim().replace(/^['"]|['"]$/g, "");
+}
+
+function collect(
+  node: Node,
+  anchors: Set<string>,
+  title: { value: string },
+  redirect: { refresh: string | null; canonical: string | null },
+): void {
   if (isElement(node)) {
-    const id = node.attrs.find((attr) => attr.name === "id")?.value;
+    const id = attr(node, "id");
     if (id) anchors.add(id);
     if (node.tagName === "a") {
-      const name = node.attrs.find((attr) => attr.name === "name")?.value;
+      const name = attr(node, "name");
       if (name) anchors.add(name);
+    }
+    if (node.tagName === "meta" && attr(node, "http-equiv")?.toLowerCase() === "refresh") {
+      const content = attr(node, "content");
+      if (content) redirect.refresh = refreshTarget(content);
+    }
+    if (node.tagName === "link" && attr(node, "rel")?.toLowerCase() === "canonical") {
+      redirect.canonical = attr(node, "href") ?? null;
     }
     if (node.tagName === "title" && !title.value) {
       title.value = node.childNodes
@@ -38,8 +61,15 @@ function collect(node: Node, anchors: Set<string>, title: { value: string }): vo
     }
   }
   if ("childNodes" in node) {
-    for (const child of node.childNodes) collect(child, anchors, title);
+    for (const child of node.childNodes) collect(child, anchors, title, redirect);
   }
+}
+
+function pageRedirect(title: string, redirect: { refresh: string | null; canonical: string | null }): string | null {
+  if (!redirect.refresh) return null;
+  const redirectPage = /^redirecting\b/i.test(title);
+  const canonicalMatch = redirect.canonical !== null && redirect.canonical === redirect.refresh;
+  return redirectPage || canonicalMatch ? redirect.refresh : null;
 }
 
 function addPage(index: SiteIndex, route: string, record: PageRecord): void {
@@ -69,9 +99,10 @@ export function buildIndex(root: string): SiteIndex {
       const document = parse(html);
       const anchors = new Set<string>();
       const title = { value: "" };
-      collect(document, anchors, title);
+      const redirect = { refresh: null as string | null, canonical: null as string | null };
+      collect(document, anchors, title, redirect);
       const relative = path.relative(index.root, real).split(path.sep).join("/");
-      const record = { file: relative, anchors, title: title.value };
+      const record = { file: relative, anchors, title: title.value, redirectTo: pageRedirect(title.value, redirect) };
       if (relative === "index.html") addPage(index, "/", record);
       if (relative.endsWith("/index.html")) {
         addPage(index, `/${relative.slice(0, -"index.html".length)}`, record);

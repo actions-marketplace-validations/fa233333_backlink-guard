@@ -14,6 +14,12 @@ npm run build
 npm run demo
 ```
 
+To run the CLI from a checkout of this repository:
+
+```bash
+npx --yes github:fa233333/backlink-guard#main check --config examples/demo/config.json --base examples/demo/base --head examples/demo/head --out report
+```
+
 The demo compares the offline fixture in `examples/demo`. The numbers below are example data computed by the checker: 7 references, 6 unique targets, and 3 new failures before the compatibility fixes.
 
 ![BacklinkGuard demo report showing 3 new failures across 2 targets](docs/demo-report.png)

@@ -118,4 +118,39 @@ describe("required edge cases", () => {
     expect(result.written).toBe(102);
     expect(fs.readFileSync(outFile, "utf8")).toContain("comment-2");
   });
+
+  it("follows a base-path redirect and a redirect stub to the moved page", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "blg-basepath-"));
+    fs.writeFileSync(path.join(dir, "threads.jsonl"), JSON.stringify({
+      id: "example/docs#1",
+      url: "https://github.com/example/docs/pull/1",
+      kind: "pull",
+      body: "See https://docs.example.org/widget/guide.html and https://docs.example.org/widget/install.html",
+    }));
+    fs.writeFileSync(path.join(dir, "config.json"), JSON.stringify({
+      site: "https://docs.example.org/widget/",
+      sources: [{ type: "jsonl", id: "discussions", file: "./threads.jsonl" }],
+    }));
+    fs.mkdirSync(path.join(dir, "base"));
+    fs.writeFileSync(path.join(dir, "base", "guide.html"), "<h1 id='guide'>Guide</h1>");
+    fs.writeFileSync(path.join(dir, "base", "install.html"), "<h1 id='install'>Install</h1>");
+    fs.mkdirSync(path.join(dir, "head", "docs"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "head", "docs", "guide.html"), "<h1 id='guide'>Guide</h1>");
+    fs.writeFileSync(path.join(dir, "head", "docs", "install.html"), "<h1 id='install'>Install</h1>");
+    fs.writeFileSync(path.join(dir, "head", "guide.html"), `<!doctype html><title>Redirecting…</title>
+      <link rel="canonical" href="/widget/docs/guide.html">
+      <meta http-equiv="refresh" content="0; url=/widget/docs/guide.html">`);
+    fs.writeFileSync(path.join(dir, "head", "redirects.json"), JSON.stringify({
+      "/install.html": "/widget/docs/install.html",
+    }));
+    const report = runCheck({
+      configPath: path.join(dir, "config.json"),
+      baseDir: path.join(dir, "base"),
+      headDir: path.join(dir, "head"),
+      now: "2026-12-27T00:00:00.000Z",
+    });
+    expect(report.summary.newFailures).toBe(0);
+    expect(report.summary.compatible).toBe(2);
+    expect(report.findings.every((finding) => finding.head.redirected)).toBe(true);
+  });
 });
