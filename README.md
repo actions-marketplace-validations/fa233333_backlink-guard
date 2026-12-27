@@ -18,6 +18,41 @@ node dist/cli.js check --config examples/demo/config.json --base examples/demo/b
 
 Relative paths in the config file are resolved from the config file directory. Command-line paths are resolved from the current working directory.
 
+## Compare two documentation builds
+
+1. Check out the baseline commit and build its static site into one directory.
+2. Check out the candidate commit and build the same site into another directory.
+3. Keep one trusted snapshot of external Markdown and JSONL sources. Do not take that snapshot from an untrusted pull request.
+4. Run the check against those two build directories.
+
+A read-only pull request template is in `examples/pr-check.yml`. Replace its build commands and output folders with the ones your site uses.
+
+## GitHub Action
+
+```yaml
+permissions:
+  contents: read
+
+steps:
+  - uses: actions/checkout@v7
+  - uses: fa233333/backlink-guard@main
+    with:
+      base: ../base-site
+      head: ../head-site
+      config: backlink-guard.json
+      fail-on: new
+```
+
+The Action installs its own dependencies, writes `backlink-guard-report/`, and sets `new-failures` and `report-path`. Collection stays a separate command and is not part of a pull request check.
+
+## Collect GitHub discussions
+
+```bash
+node dist/cli.js collect --repo owner/name --out threads.jsonl --limit 100 --state collect-state.json
+```
+
+The collector reads public issues, pull requests, and ordinary comments. It paginates, stops at `--limit`, retries rate limits, and resumes from `--state`. A token is read only from `GITHUB_TOKEN`. An incomplete collection exits 2.
+
 ## What it checks
 
 - Markdown links, reference links, autolinks, and bare URLs, excluding code.

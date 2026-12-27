@@ -14,9 +14,16 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
       - run: npm run build
       - run: npm test
       - run: npm run demo
+      - name: Run the local action against the fixed demo build
+        uses: ./
+        with:
+          base: examples/demo/base
+          head: examples/demo/head-fixed
+          config: examples/demo/config.json
+          fail-on: new

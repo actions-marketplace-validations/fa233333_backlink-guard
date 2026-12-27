@@ -42,6 +42,7 @@ async function main(): Promise<void> {
     const limit = Number(arg("--limit") ?? "100");
     const state = arg("--state");
     if (!repo || !out) throw new GuardError("collect requires --repo and --out");
+    if (!Number.isInteger(limit) || limit < 1) throw new GuardError("collect --limit must be a positive integer");
     const result = await collectGitHub({
       repo,
       outFile: path.resolve(out),

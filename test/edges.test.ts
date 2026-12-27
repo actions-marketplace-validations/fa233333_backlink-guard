@@ -63,7 +63,12 @@ describe("required edge cases", () => {
       ]), { status: 200 });
     };
     const outFile = path.join(dir, "out.jsonl");
-    fs.writeFileSync(outFile, "");
+    fs.writeFileSync(outFile, `${JSON.stringify({
+      id: "acme/widget#1",
+      url: "https://github.com/acme/widget/issues/1",
+      kind: "issue",
+      body: "first",
+    })}\n`);
     const result = await collectGitHub({
       repo: "acme/widget",
       outFile,
@@ -73,6 +78,7 @@ describe("required edge cases", () => {
     });
     expect(seen[0]).toContain("page=2");
     expect(result.written).toBe(2);
+    expect(result.complete).toBe(true);
   });
 
   it("follows the next page of issue comments", async () => {

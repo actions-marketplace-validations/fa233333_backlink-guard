@@ -35,25 +35,66 @@ function headers(token?: string): Record<string, string> {
   return result;
 }
 
+function isRateLimited(response: Response): boolean {
+  if (response.status === 429) return true;
+  if (response.status !== 403) return false;
+  return response.headers.get("x-ratelimit-remaining") === "0" || response.headers.get("retry-after") !== null;
+}
+
 async function request(url: string, options: CollectOptions): Promise<Response> {
   const fetchImpl = options.fetchImpl ?? fetch;
   const sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const response = await fetchImpl(url, { headers: headers(options.token) });
-    if (response.status !== 429 && response.status !== 403) return response;
+    if (!isRateLimited(response)) return response;
     const retry = Number(response.headers.get("retry-after") ?? "1");
-    await sleep(Math.max(1, retry) * 1000);
+    await sleep(Math.max(1, Number.isFinite(retry) ? retry : 1) * 1000);
   }
   throw new GuardError("GitHub rate limit retries exhausted");
 }
 
+function readExistingIds(outFile: string): Set<string> {
+  const ids = new Set<string>();
+  if (!fs.existsSync(outFile)) return ids;
+  for (const line of fs.readFileSync(outFile, "utf8").split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    try {
+      const row = JSON.parse(line) as { id?: unknown };
+      if (typeof row.id === "string" && row.id) ids.add(row.id);
+    } catch {
+      throw new GuardError(`Cannot resume from invalid JSONL in ${outFile}`);
+    }
+  }
+  return ids;
+}
+
+function appendRecord(outFile: string, seen: Set<string>, record: { id: string; url: string | undefined; kind: string; body: string }): boolean {
+  if (seen.has(record.id)) return false;
+  fs.appendFileSync(outFile, `${JSON.stringify(record)}\n`);
+  seen.add(record.id);
+  return true;
+}
+
 export async function collectGitHub(options: CollectOptions): Promise<{ written: number; complete: boolean }> {
   if (!/^[^/\s]+\/[^/\s]+$/.test(options.repo)) throw new GuardError("Repository must look like owner/name");
-  const state: CollectState = options.stateFile && fs.existsSync(options.stateFile)
-    ? JSON.parse(fs.readFileSync(options.stateFile, "utf8")) as CollectState
+  if (!Number.isInteger(options.limit) || options.limit < 1) throw new GuardError("Collection limit must be a positive integer");
+
+  const resuming = Boolean(options.stateFile && fs.existsSync(options.stateFile));
+  const state: CollectState = resuming
+    ? JSON.parse(fs.readFileSync(options.stateFile as string, "utf8")) as CollectState
     : { page: 1, written: 0 };
+  if (!Number.isInteger(state.page) || state.page < 1 || !Number.isInteger(state.written) || state.written < 0) {
+    throw new GuardError("Collection state file is invalid");
+  }
+
   fs.mkdirSync(path.dirname(options.outFile), { recursive: true });
-  if (state.page === 1 && !fs.existsSync(options.outFile)) fs.writeFileSync(options.outFile, "");
+  if (!resuming) fs.writeFileSync(options.outFile, "");
+  const seen = resuming ? readExistingIds(options.outFile) : new Set<string>();
+  if (resuming) state.written = seen.size;
+
+  const saveState = () => {
+    if (options.stateFile) fs.writeFileSync(options.stateFile, JSON.stringify(state));
+  };
 
   let complete = false;
   while (state.written < options.limit) {
@@ -65,50 +106,77 @@ export async function collectGitHub(options: CollectOptions): Promise<{ written:
       complete = true;
       break;
     }
-    const lines: string[] = [];
+
+    let stoppedAtLimit = false;
     for (const item of items) {
-      if (state.written >= options.limit) break;
-      const kind = item.pull_request ? "pull" : "issue";
-      lines.push(JSON.stringify({
-        id: `${options.repo}#${item.number}`,
+      if (state.written >= options.limit) {
+        stoppedAtLimit = true;
+        break;
+      }
+      const issueId = `${options.repo}#${item.number}`;
+      if (appendRecord(options.outFile, seen, {
+        id: issueId,
         url: item.html_url,
-        kind,
+        kind: item.pull_request ? "pull" : "issue",
         body: item.body ?? "",
-      }));
-      state.written += 1;
-      if (state.written >= options.limit || !item.number) continue;
+      })) {
+        state.written += 1;
+        saveState();
+      }
+      if (!item.number) continue;
+
       let commentPage = 1;
       let moreComments = true;
-      while (moreComments && state.written < options.limit) {
+      while (moreComments) {
+        if (state.written >= options.limit) {
+          stoppedAtLimit = true;
+          break;
+        }
         const commentsUrl = `https://api.github.com/repos/${options.repo}/issues/${item.number}/comments?per_page=100&page=${commentPage}`;
         const commentsResponse = await request(commentsUrl, options);
         if (!commentsResponse.ok) throw new GuardError(`GitHub comment request failed with ${commentsResponse.status}`);
         const comments = await commentsResponse.json() as GitHubItem[];
         for (const comment of comments) {
-          if (state.written >= options.limit) break;
-          lines.push(JSON.stringify({
-            id: `${options.repo}#${item.number}/comment-${comment.id}`,
+          if (state.written >= options.limit) {
+            stoppedAtLimit = true;
+            break;
+          }
+          const commentId = `${options.repo}#${item.number}/comment-${comment.id}`;
+          if (appendRecord(options.outFile, seen, {
+            id: commentId,
             url: comment.html_url,
             kind: "comment",
             body: comment.body ?? "",
-          }));
-          state.written += 1;
+          })) {
+            state.written += 1;
+            saveState();
+          }
         }
+        if (stoppedAtLimit) break;
         const commentLink = commentsResponse.headers.get("link") ?? "";
         moreComments = comments.length === 100 && commentLink.includes('rel="next"');
         commentPage += 1;
       }
+      if (stoppedAtLimit) break;
     }
-    fs.appendFileSync(options.outFile, `${lines.join("\n")}\n`);
-    state.page += 1;
-    if (options.stateFile) fs.writeFileSync(options.stateFile, JSON.stringify(state));
-    const link = response.headers.get("link") ?? "";
-    if (!link.includes('rel="next"')) {
-      complete = state.written < options.limit || items.length < 100;
-      if (items.length < 100) complete = true;
+
+    if (stoppedAtLimit) {
+      complete = false;
+      saveState();
       break;
     }
+
+    const link = response.headers.get("link") ?? "";
+    if (!link.includes('rel="next"') || items.length < 100) {
+      complete = true;
+      state.page += 1;
+      saveState();
+      break;
+    }
+    state.page += 1;
+    saveState();
   }
-  if (state.written >= options.limit) complete = false;
+
+  if (state.written >= options.limit && !complete) complete = false;
   return { written: state.written, complete };
 }

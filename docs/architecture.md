@@ -6,4 +6,4 @@
 4. Resolve each reference against the baseline and the candidate, following local redirect rules.
 5. Classify each target and write JSON and Markdown reports.
 
-The GitHub Action calls the same checker. Collection is a separate command and is not part of the offline demo.
+The GitHub Action installs dependencies, builds the checker, and then calls the same entry point. Collection is a separate command and is not part of the offline demo.

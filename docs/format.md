@@ -10,7 +10,7 @@ Each line is `{"id","url","kind","body"}`.
 
 ## Report
 
-`report.json` contains `schemaVersion`, `coverage`, `summary`, `findings`, and `warnings`.
+`report.json` contains `schemaVersion`, `coverage`, `summary`, `findings`, and `warnings`. Coverage locations are relative to the config directory. Query strings are removed from reported targets.
 
 Exit codes:
 

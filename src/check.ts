@@ -1,9 +1,11 @@
+import path from "node:path";
 import { loadConfig } from "./config.js";
 import { readMarkdownTree } from "./markdown.js";
 import { readJsonl } from "./jsonl.js";
 import { buildIndex, lookupPage } from "./html-index.js";
 import { loadRedirects, resolveReference } from "./resolve.js";
 import { isInsideSite } from "./paths.js";
+import { stripQuery } from "./report.js";
 import type { Finding, Reference, Report, Resolution, Verdict } from "./types.js";
 import { GuardError } from "./types.js";
 
@@ -17,27 +19,82 @@ function verdictFor(base: Resolution, head: Resolution): Verdict {
   return "compatible";
 }
 
+function coverageLocation(configDir: string, absolute: string): string {
+  const relative = path.relative(configDir, absolute);
+  if (!relative) return ".";
+  if (path.isAbsolute(relative)) return path.basename(absolute);
+  return relative.split(path.sep).join("/");
+}
+
+function lastSegment(route: string): string {
+  const clean = route.replace(/\/+$/, "");
+  const leaf = clean.split("/").filter(Boolean).at(-1) ?? "";
+  return leaf.endsWith(".html") ? leaf.slice(0, -".html".length) : leaf;
+}
+
+function preferredRoute(routes: string[]): string | null {
+  const ranked = [...routes].sort((a, b) => {
+    const score = (route: string) => {
+      if (route.endsWith(".html")) return 2;
+      if (route.endsWith("/")) return 0;
+      return 1;
+    };
+    return score(a) - score(b) || a.length - b.length || a.localeCompare(b);
+  });
+  return ranked[0] ?? null;
+}
+
+function suggestedUrl(route: string, site: URL, fragment: string): string {
+  const base = route === "/" ? site.toString() : new URL(route.replace(/^\//, ""), site).toString();
+  if (!fragment) return base;
+  const url = new URL(base);
+  url.hash = fragment;
+  return url.toString();
+}
+
 function suggestionFor(target: string, headIndex: ReturnType<typeof buildIndex>, site: URL): string | null {
-  let pathName = "";
+  let url: URL;
   try {
-    pathName = new URL(target).pathname;
+    url = new URL(target);
   } catch {
     return null;
   }
-  const leaf = pathName.split("/").filter(Boolean).at(-1) ?? "";
+  const leaf = lastSegment(url.pathname);
   if (!leaf) return null;
-  const matches: string[] = [];
-  for (const [route, pages] of headIndex.pages) {
-    if (route.includes(leaf) && pages.length === 1) matches.push(route);
+  let fragment = "";
+  try {
+    fragment = url.hash ? decodeURIComponent(url.hash.slice(1)) : "";
+  } catch {
+    return null;
   }
-  const unique = [...new Set(matches)].sort();
-  if (unique.length !== 1) return null;
-  const route = unique[0];
+
+  const pages = new Map<string, { anchors: Set<string>; title: string; routes: string[] }>();
+  for (const [route, records] of headIndex.pages) {
+    if (records.length !== 1) continue;
+    const page = records[0];
+    if (!page) continue;
+    const entry = pages.get(page.file) ?? { anchors: page.anchors, title: page.title, routes: [] };
+    entry.routes.push(route);
+    pages.set(page.file, entry);
+  }
+
+  const matchesLeaf = (page: { title: string; routes: string[] }) =>
+    page.routes.some((route) => lastSegment(route) === leaf)
+    || (page.title !== "" && page.title.toLowerCase() === leaf.toLowerCase());
+
+  let candidates = [...pages.values()].filter((page) => matchesLeaf(page) && (!fragment || page.anchors.has(fragment)));
+  if (candidates.length === 0 && fragment) {
+    candidates = [...pages.values()].filter((page) => page.anchors.has(fragment));
+  }
+  if (candidates.length !== 1) return null;
+  const candidate = candidates[0];
+  if (!candidate) return null;
+  const route = preferredRoute(candidate.routes);
   if (!route) return null;
   const found = lookupPage(headIndex, route);
   if (!found.page) return null;
-  const suggested = new URL(route.replace(/^\//, ""), site).toString();
-  return `Possible replacement ${suggested}, based on path similarity. This guess was not applied.`;
+  if (fragment && !found.page.anchors.has(fragment)) return null;
+  return `Possible replacement ${suggestedUrl(route, site, fragment)}, based on path or title similarity. This guess was not applied.`;
 }
 
 export function runCheck(options: {
@@ -55,7 +112,7 @@ export function runCheck(options: {
     coverageSources.push({
       id: source.id,
       type: source.type,
-      location: source.type === "markdown" ? source.root : source.file,
+      location: coverageLocation(config.configDir, source.type === "markdown" ? source.root : source.file),
       references: loaded.references.length,
       skipped: loaded.skipped,
     });
@@ -89,9 +146,10 @@ export function runCheck(options: {
 
   const grouped = new Map<string, Reference[]>();
   for (const reference of references) {
-    const list = grouped.get(reference.target) ?? [];
+    const key = stripQuery(reference.target);
+    const list = grouped.get(key) ?? [];
     list.push(reference);
-    grouped.set(reference.target, list);
+    grouped.set(key, list);
   }
 
   const findings: Finding[] = [...grouped.entries()]
@@ -102,7 +160,7 @@ export function runCheck(options: {
       const verdict = verdictFor(base, head);
       const suggestion = verdict === "new-failure" ? suggestionFor(target, headIndex, config.siteUrl) : null;
       return {
-        target,
+        target: stripQuery(target),
         verdict,
         base,
         head,

@@ -14,7 +14,7 @@ function publicFinding(finding: Finding): Finding {
   };
 }
 
-function stripQuery(value: string): string {
+export function stripQuery(value: string): string {
   try {
     const url = new URL(value);
     url.search = "";
@@ -39,7 +39,17 @@ export function renderMarkdown(report: Report): string {
     `- Compatible: ${report.summary.compatible}`,
     `- Unknown: ${report.summary.unknown}`,
     "",
+    "## Coverage",
+    "",
   ];
+  for (const source of report.coverage.sources) {
+    lines.push(`- ${escapeMarkdown(source.id)} (${escapeMarkdown(source.type)}): ${source.references} references, ${source.skipped} skipped, ${escapeMarkdown(source.location)}`);
+  }
+  lines.push(`- Snapshot: ${escapeMarkdown(report.coverage.snapshot)}`);
+  lines.push(`- Truncated: ${report.coverage.truncated ? "yes" : "no"}`);
+  if (report.coverage.failures.length === 0) lines.push("- Failures: none");
+  for (const failure of report.coverage.failures) lines.push(`- Failure: ${escapeMarkdown(failure)}`);
+  lines.push("");
   for (const warning of report.warnings) lines.push(`> ${escapeMarkdown(warning)}`, "");
   for (const finding of report.findings) {
     lines.push(`## ${escapeMarkdown(stripQuery(finding.target))}`, "");

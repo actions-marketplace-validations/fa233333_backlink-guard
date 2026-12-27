@@ -1,0 +1,248 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`demo fixture > finds the required before-and-after counts 1`] = `
+{
+  "coverage": {
+    "failures": [],
+    "snapshot": "local",
+    "sources": [
+      {
+        "id": "community/guide",
+        "location": "guide",
+        "references": 6,
+        "skipped": 0,
+        "type": "markdown",
+      },
+      {
+        "id": "discussions",
+        "location": "threads.jsonl",
+        "references": 1,
+        "skipped": 0,
+        "type": "jsonl",
+      },
+    ],
+    "truncated": false,
+  },
+  "findings": [
+    {
+      "base": {
+        "finalUrl": "/api/",
+        "hops": [
+          "/api/#token",
+        ],
+        "reason": "Page and anchor exist",
+        "redirected": false,
+        "state": "valid",
+      },
+      "head": {
+        "finalUrl": "/reference/",
+        "hops": [
+          "/api/#token",
+          "/reference/#token",
+        ],
+        "reason": "Resolved after redirect",
+        "redirected": true,
+        "state": "valid",
+      },
+      "references": [
+        {
+          "column": 29,
+          "file": "README.md",
+          "line": 15,
+          "sourceId": "community/guide",
+          "sourceUrl": "README.md",
+        },
+      ],
+      "suggestion": null,
+      "target": "https://docs.example.org/widget/api/#token",
+      "verdict": "compatible",
+    },
+    {
+      "base": {
+        "finalUrl": "/app/",
+        "hops": [
+          "/app/",
+        ],
+        "reason": "Page and anchor exist",
+        "redirected": false,
+        "state": "valid",
+      },
+      "head": {
+        "finalUrl": "https://docs.other.example/app/",
+        "hops": [
+          "/app/",
+          "https://docs.other.example/app/",
+        ],
+        "reason": "Cross-site redirect is not verified",
+        "redirected": true,
+        "state": "unknown",
+      },
+      "references": [
+        {
+          "column": 34,
+          "file": "README.md",
+          "line": 17,
+          "sourceId": "community/guide",
+          "sourceUrl": "README.md",
+        },
+      ],
+      "suggestion": null,
+      "target": "https://docs.example.org/widget/app/",
+      "verdict": "unknown",
+    },
+    {
+      "base": {
+        "finalUrl": null,
+        "hops": [
+          "/faq/",
+        ],
+        "reason": "No HTML page matches this path",
+        "redirected": false,
+        "state": "missing-page",
+      },
+      "head": {
+        "finalUrl": "/faq/",
+        "hops": [
+          "/faq/",
+        ],
+        "reason": "Page and anchor exist",
+        "redirected": false,
+        "state": "valid",
+      },
+      "references": [
+        {
+          "column": 29,
+          "file": "README.md",
+          "line": 13,
+          "sourceId": "community/guide",
+          "sourceUrl": "README.md",
+        },
+      ],
+      "suggestion": null,
+      "target": "https://docs.example.org/widget/faq/",
+      "verdict": "fixed",
+    },
+    {
+      "base": {
+        "finalUrl": "/install/",
+        "hops": [
+          "/install/",
+        ],
+        "reason": "Page and anchor exist",
+        "redirected": false,
+        "state": "valid",
+      },
+      "head": {
+        "finalUrl": null,
+        "hops": [
+          "/install/",
+        ],
+        "reason": "No HTML page matches this path",
+        "redirected": false,
+        "state": "missing-page",
+      },
+      "references": [
+        {
+          "column": 12,
+          "file": "README.md",
+          "line": 3,
+          "sourceId": "community/guide",
+          "sourceUrl": "README.md",
+        },
+        {
+          "column": 19,
+          "file": "README.md",
+          "line": 5,
+          "sourceId": "community/guide",
+          "sourceUrl": "README.md",
+        },
+      ],
+      "suggestion": "Possible replacement https://docs.example.org/widget/start/install/, based on path or title similarity. This guess was not applied.",
+      "target": "https://docs.example.org/widget/install/",
+      "verdict": "new-failure",
+    },
+    {
+      "base": {
+        "finalUrl": null,
+        "hops": [
+          "/legacy/",
+        ],
+        "reason": "No HTML page matches this path",
+        "redirected": false,
+        "state": "missing-page",
+      },
+      "head": {
+        "finalUrl": null,
+        "hops": [
+          "/legacy/",
+        ],
+        "reason": "No HTML page matches this path",
+        "redirected": false,
+        "state": "missing-page",
+      },
+      "references": [
+        {
+          "column": 37,
+          "file": "README.md",
+          "line": 11,
+          "sourceId": "community/guide",
+          "sourceUrl": "README.md",
+        },
+      ],
+      "suggestion": null,
+      "target": "https://docs.example.org/widget/legacy/",
+      "verdict": "historical",
+    },
+    {
+      "base": {
+        "finalUrl": "/setup/",
+        "hops": [
+          "/setup/#linux",
+        ],
+        "reason": "Page and anchor exist",
+        "redirected": false,
+        "state": "valid",
+      },
+      "head": {
+        "finalUrl": "/setup/",
+        "hops": [
+          "/setup/#linux",
+        ],
+        "reason": "Anchor #linux is missing",
+        "redirected": false,
+        "state": "missing-anchor",
+      },
+      "references": [
+        {
+          "column": 5,
+          "file": "acme/widget#42",
+          "line": 1,
+          "sourceId": "discussions:acme/widget#42",
+          "sourceUrl": "https://github.com/acme/widget/issues/42",
+        },
+      ],
+      "suggestion": null,
+      "target": "https://docs.example.org/widget/setup/#linux",
+      "verdict": "new-failure",
+    },
+  ],
+  "generatedAt": "2026-12-26T00:00:00.000Z",
+  "schemaVersion": 1,
+  "summary": {
+    "compatible": 1,
+    "empty": false,
+    "fixed": 1,
+    "historical": 1,
+    "message": null,
+    "newFailureTargets": 2,
+    "newFailures": 3,
+    "references": 7,
+    "sources": 2,
+    "uniqueTargets": 6,
+    "unknown": 1,
+  },
+  "warnings": [
+    "Redirect rules were read from the build output and have not been verified on the live site.",
+  ],
+}
+`;

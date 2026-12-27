@@ -1,21 +1,21 @@
 # BacklinkGuard handoff
 
-Status: uploaded to https://github.com/fa233333/backlink-guard. GitHub CI passed. No license chosen.
+Status: public at https://github.com/fa233333/backlink-guard. No license chosen.
 
 ## Done
 
 - Offline checker for two static builds and a fixed external reference list
 - CLI, JSON and Markdown reports, GitHub Action entry
-- Read-only GitHub collector with simulated tests
-- Comment collection follows GitHub pagination
+- Read-only GitHub collector with simulated tests and a live smoke collection
+- Comment collection follows GitHub pagination and can resume an unfinished page
 - Demo fixture with the required before-and-after counts
+- Dependabot alerts and weekly update PRs
 
 ## Not done
 
-- Public repository created
 - No license chosen
-- No live GitHub collection against a real repository
 - No external user or adoption evidence
+- No replay against a real documentation migration
 
 ## Commands
 

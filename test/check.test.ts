@@ -34,6 +34,7 @@ describe("demo fixture", () => {
     });
     expect(exitCodeFor(report, true)).toBe(1);
     expect(exitCodeFor(report, false)).toBe(0);
+    expect(report).toMatchSnapshot();
   });
 
   it("clears new failures after compatibility fixes", () => {
@@ -92,6 +93,36 @@ describe("boundaries and failures", () => {
     const markdown = renderMarkdown(report);
     expect(markdown).not.toContain("<script>");
     expect(markdown).toContain("BacklinkGuard report");
+    expect(markdown).toContain("## Coverage");
+  });
+
+  it("keeps absolute source paths and query strings out of the written report", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "blg-secret-"));
+    fs.mkdirSync(path.join(dir, "guide"));
+    fs.writeFileSync(path.join(dir, "guide", "a.md"), "[q](https://docs.example.org/widget/install/?token=SECRET)\n");
+    fs.writeFileSync(path.join(dir, "config.json"), JSON.stringify({
+      site: "https://docs.example.org/widget/",
+      sources: [{ type: "markdown", id: "guide", root: "./guide" }],
+    }));
+    const report = runCheck({
+      configPath: path.join(dir, "config.json"),
+      baseDir: path.join(demo, "base"),
+      headDir: path.join(demo, "head"),
+      now: "2026-12-26T00:00:00.000Z",
+    });
+    const json = JSON.stringify(report);
+    expect(json).not.toContain("SECRET");
+    expect(json).not.toContain(dir);
+    expect(report.coverage.sources[0]?.location).toBe("guide");
+    expect(report.findings[0]?.target).toBe("https://docs.example.org/widget/install/");
+  });
+
+  it("suggests a moved page only after the candidate page exists", () => {
+    const report = check("head");
+    const install = report.findings.find((finding) => finding.target.endsWith("/install/"));
+    expect(install?.verdict).toBe("new-failure");
+    expect(install?.suggestion).toContain("https://docs.example.org/widget/start/install/");
+    expect(install?.suggestion).toContain("not applied");
   });
 
   it("keeps a Chinese anchor when the page still has that id", () => {
@@ -183,5 +214,61 @@ describe("collector", () => {
     });
     expect(result.complete).toBe(false);
     expect(JSON.parse(fs.readFileSync(stateFile, "utf8")).written).toBe(1);
+  });
+
+  it("rewrites the output file on a fresh collection", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "blg-rerun-"));
+    const outFile = path.join(dir, "out.jsonl");
+    fs.writeFileSync(outFile, `${JSON.stringify({ id: "stale", url: "https://example.org", kind: "issue", body: "old" })}\n`);
+    const fetchImpl: typeof fetch = async (input) => {
+      if (String(input).includes("/comments")) return new Response("[]", { status: 200 });
+      return new Response(JSON.stringify([
+        { number: 3, html_url: "https://github.com/acme/widget/issues/3", body: "fresh" },
+      ]), { status: 200 });
+    };
+    const result = await collectGitHub({ repo: "acme/widget", outFile, limit: 10, fetchImpl });
+    const text = fs.readFileSync(outFile, "utf8");
+    expect(result.complete).toBe(true);
+    expect(text).toContain("acme/widget#3");
+    expect(text).not.toContain("stale");
+  });
+
+  it("does not retry a permission error as a rate limit", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "blg-403-"));
+    let calls = 0;
+    const fetchImpl: typeof fetch = async () => {
+      calls += 1;
+      return new Response("nope", { status: 403 });
+    };
+    await expect(collectGitHub({
+      repo: "acme/widget",
+      outFile: path.join(dir, "out.jsonl"),
+      limit: 10,
+      fetchImpl,
+      sleep: async () => undefined,
+    })).rejects.toThrow("GitHub request failed with 403");
+    expect(calls).toBe(1);
+  });
+
+  it("resumes the unfinished page without duplicating records", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "blg-mid-"));
+    const outFile = path.join(dir, "out.jsonl");
+    const stateFile = path.join(dir, "state.json");
+    const fetchImpl: typeof fetch = async (input) => {
+      if (String(input).includes("/comments")) return new Response("[]", { status: 200 });
+      return new Response(JSON.stringify([
+        { number: 1, html_url: "https://github.com/acme/widget/issues/1", body: "a" },
+        { number: 2, html_url: "https://github.com/acme/widget/issues/2", body: "b" },
+      ]), { status: 200 });
+    };
+    const first = await collectGitHub({ repo: "acme/widget", outFile, limit: 1, stateFile, fetchImpl });
+    expect(first.complete).toBe(false);
+    const second = await collectGitHub({ repo: "acme/widget", outFile, limit: 10, stateFile, fetchImpl });
+    const lines = fs.readFileSync(outFile, "utf8").trim().split("\n");
+    expect(second.written).toBe(2);
+    expect(second.complete).toBe(true);
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toContain("acme/widget#1");
+    expect(lines[1]).toContain("acme/widget#2");
   });
 });
