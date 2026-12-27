@@ -6,4 +6,3 @@
 - Cross-site redirects, loops, unreadable files, and conflicting routes are `unknown`.
 - Suggestions are guesses and are never applied. A suggestion is offered only when one candidate page exists and any required anchor is present.
 - The collector needs network access. Tests use simulated responses.
-- No publish license has been selected.

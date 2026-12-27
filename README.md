@@ -4,19 +4,27 @@ Your docs build passed. Which links did you just break?
 
 BacklinkGuard checks one list of external references against two static documentation builds. It reports references that were valid in the baseline and broken in the candidate. It only covers sources you provide. It does not know about private bookmarks or the rest of the web.
 
-The demo numbers come from the offline fixture in `examples/demo`. They are example data.
-
-## Run
+## Run the demo
 
 ```bash
+git clone https://github.com/fa233333/backlink-guard.git
+cd backlink-guard
 npm ci
 npm run build
-npm test
 npm run demo
+```
+
+The demo compares the offline fixture in `examples/demo`. The numbers below are example data computed by the checker: 7 references, 6 unique targets, and 3 new failures before the compatibility fixes.
+
+![BacklinkGuard demo report showing 3 new failures across 2 targets](docs/demo-report.png)
+
+To write the same report yourself:
+
+```bash
 node dist/cli.js check --config examples/demo/config.json --base examples/demo/base --head examples/demo/head --out report --fail-on new
 ```
 
-Relative paths in the config file are resolved from the config file directory. Command-line paths are resolved from the current working directory.
+`--fail-on new` exits 1 when the demo finds new failures. That is expected. Relative paths in the config file are resolved from the config file directory. Command-line paths are resolved from the current working directory.
 
 ## Compare two documentation builds
 
@@ -35,7 +43,7 @@ permissions:
 
 steps:
   - uses: actions/checkout@v7
-  - uses: fa233333/backlink-guard@main
+  - uses: fa233333/backlink-guard@v0.1.0
     with:
       base: ../base-site
       head: ../head-site
@@ -68,6 +76,9 @@ The collector reads public issues, pull requests, and ordinary comments. It pagi
 
 - No live crawl and no automatic edits to other repositories.
 - Cross-site redirects stay unverified.
-- A publish license has not been chosen.
 
 See `docs/architecture.md`, `docs/format.md`, and `docs/limits.md`.
+
+## License
+
+MIT. See `LICENSE`.

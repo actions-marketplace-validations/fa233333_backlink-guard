@@ -4,23 +4,25 @@
 
 BacklinkGuard 用同一份外部引用清单，分别检查文档站变更前后的构建产物。它只报告从有效变为失效的引用，并且只对已收录的来源负责。
 
-`examples/demo` 里的数字来自离线示例数据。
-
-## 运行
+## 跑一次演示
 
 ```bash
+git clone https://github.com/fa233333/backlink-guard.git
+cd backlink-guard
 npm ci
 npm run build
-npm test
 npm run demo
 ```
 
-配置文件中的相对路径按配置文件所在目录解析。命令行路径按当前工作目录解析。
+演示使用 `examples/demo` 里的离线夹具。下面这张图里的数字由检查器算出，属于示例数据。
 
-比较两次构建时，分别检出基线提交和候选提交，各自生成静态站点目录，并始终使用同一份可信的外部引用快照。拉取请求检查模板见 `examples/pr-check.yml`。
+![BacklinkGuard 演示报告](docs/demo-report.png)
 
 ## 限制
 
 - 不爬全网，不修改其他仓库。
 - 跨站跳转保持待核实。
-- 发布许可证尚未决定。
+
+## 许可证
+
+MIT，见 `LICENSE`。

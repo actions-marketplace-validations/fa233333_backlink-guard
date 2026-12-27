@@ -1,6 +1,6 @@
 # BacklinkGuard handoff
 
-Status: public at https://github.com/fa233333/backlink-guard. GitHub CI passed on https://github.com/fa233333/backlink-guard/actions/runs/52042467799. No license chosen.
+Status: public at https://github.com/fa233333/backlink-guard. MIT license. First public tag is v0.1.0.
 
 ## Done
 
@@ -10,10 +10,10 @@ Status: public at https://github.com/fa233333/backlink-guard. GitHub CI passed o
 - Comment collection follows GitHub pagination and can resume an unfinished page
 - Demo fixture with the required before-and-after counts
 - Dependabot alerts and weekly update PRs
+- README first screen, demo screenshot, MIT license, and v0.1.0 release
 
 ## Not done
 
-- No license chosen
 - No external user or adoption evidence
 - No replay against a real documentation migration
 
